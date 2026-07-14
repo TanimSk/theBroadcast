@@ -1,0 +1,159 @@
+:root {
+    color: #171717;
+    background: #f7f7f4;
+    font-family: Georgia, serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+.shell {
+    width: min(720px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 12vh 0 0;
+}
+
+header {
+    margin-bottom: 8vh;
+}
+
+h1 {
+    font-size: clamp(3rem, 10vw, 7rem);
+    font-weight: 400;
+    letter-spacing: -.08em;
+    margin: 0;
+}
+
+header p {
+    margin: .5rem 0;
+    color: #777;
+    font: 12px system-ui, sans-serif;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.composer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.dropzone {
+    position: absolute;
+    inset: 0;
+    cursor: default;
+}
+
+#textForm {
+    display: inline;
+}
+
+#textInput {
+    width: 12ch;
+    min-width: 5ch;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    outline: none;
+}
+
+.status {
+    min-height: 1.2em;
+    color: #a33;
+    font: 13px system-ui, sans-serif;
+}
+
+.board {
+    min-height: 150vh;
+    padding: 4vh 0 12vh;
+    font-size: clamp(2rem, 5vw, 4.25rem);
+    line-height: 1.08;
+    letter-spacing: -.035em;
+}
+
+#loremText {
+    display: inline;
+}
+
+.entry {
+    display: inline;
+    background: none;
+    border: 0;
+    margin: 0 .08em;
+    padding: 0;
+    font: inherit;
+    cursor: default;
+    letter-spacing: inherit;
+}
+
+.entry:hover {
+    text-decoration: none;
+}
+
+.entry.file {
+    font-style: italic;
+}
+
+.entry.text {
+    font-weight: 700;
+}
+
+.reveal {
+    min-height: 30vh;
+    border-top: 1px solid #bbb;
+    padding: 32px 0 20vh;
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.reveal .hint {
+    color: #999;
+    font-size: 1rem;
+}
+
+.download {
+    color: inherit;
+}
+
+dialog {
+    border: 1px solid #aaa;
+    background: #f7f7f4;
+    padding: 8px;
+    max-width: 190px;
+    width: calc(100% - 40px);
+    opacity: .55;
+}
+
+dialog::backdrop {
+    background: #17171722;
+}
+
+dialog input {
+    width: 100%;
+    padding: 7px;
+    border: 1px solid #aaa;
+    background: transparent;
+    font: 14px system-ui, sans-serif;
+}
+
+dialog div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+button {
+    border: 1px solid #888;
+    background: transparent;
+    padding: 4px 8px;
+    cursor: pointer;
+    font: inherit;
+}
