@@ -41,6 +41,7 @@ Add the upload-service key to `.env`, then open [http://localhost:3000](http://l
 ```dotenv
 TRANSFER_API_KEY=replace_me
 PORT=3000
+BASE_PATH=
 MAX_FILE_SIZE_MB=25
 ```
 
@@ -83,3 +84,30 @@ npm test
 ```
 
 The test suite covers rotating codes, lorem word limits, and upload-response parsing.
+
+## Deploy with PM2 and Nginx
+
+This repo includes a PM2 config for hosting the app at `https://2devs.net/lorem-ipsum/`.
+
+```bash
+npm install --omit=dev
+pm2 start ecosystem.config.cjs
+pm2 save
+```
+
+The PM2 app listens on `127.0.0.1:3001` and sets:
+
+```dotenv
+PORT=3001
+BASE_PATH=/lorem-ipsum
+MAX_FILE_SIZE_MB=25
+```
+
+Keep `TRANSFER_API_KEY` in `.env` on the server. PM2 supplies the deployment values above; `.env` supplies secrets and any values that are not already set by the process environment.
+
+Add the locations from [docs/nginx-2devs-lorem-ipsum.conf](docs/nginx-2devs-lorem-ipsum.conf) inside the existing `2devs.net` Nginx server block, then reload Nginx:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```

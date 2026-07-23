@@ -12,14 +12,22 @@ import { getStoredFileUrl } from './lib/upload-response.js';
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const root = path.dirname(fileURLToPath(import.meta.url));
+const basePath = normalizeBasePath(process.env.BASE_PATH || '');
 const maxFileSize = Number(process.env.MAX_FILE_SIZE_MB || 25) * 1024 * 1024;
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxFileSize },
 });
+const router = express.Router();
 
-app.use(express.json({ limit: '100kb' }));
-app.use((req, res, next) => {
+function normalizeBasePath(value) {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === '/') return '';
+  return `/${trimmed.replace(/^\/+|\/+$/g, '')}`;
+}
+
+router.use(express.json({ limit: '100kb' }));
+router.use((req, res, next) => {
   const startedAt = Date.now();
   res.on('finish', () => {
     void logEvent('http_request', {
@@ -32,7 +40,7 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.static(path.join(root, 'public')));
+router.use(express.static(path.join(root, 'public')));
 
 function requirePassword(req, res, next) {
   const valid = isValidPassword(req.body?.password || req.headers['x-broadcast-password']);
@@ -59,7 +67,7 @@ function makeEntry({ type, word, content }) {
   };
 }
 
-app.get('/api/entries', async (_req, res, next) => {
+router.get('/api/entries', async (_req, res, next) => {
   try {
     const entries = await readEntries();
     void logEvent('entries_read', { count: entries.length });
@@ -69,7 +77,7 @@ app.get('/api/entries', async (_req, res, next) => {
   }
 });
 
-app.post('/api/log', async (req, res) => {
+router.post('/api/log', async (req, res) => {
   const event = typeof req.body?.event === 'string' ? req.body.event.slice(0, 80) : 'client_event';
   const details = req.body?.details && typeof req.body.details === 'object' ? req.body.details : {};
   const safeDetails = Object.fromEntries(Object.entries(details).filter(([key]) => !/password|secret|key|token|content/i.test(key)));
@@ -77,7 +85,7 @@ app.post('/api/log', async (req, res) => {
   res.status(204).end();
 });
 
-app.post('/api/entries/text', requirePassword, async (req, res, next) => {
+router.post('/api/entries/text', requirePassword, async (req, res, next) => {
   try {
     const word = typeof req.body.word === 'string' ? req.body.word : '';
     const content = typeof req.body.content === 'string' ? req.body.content : '';
@@ -93,7 +101,7 @@ app.post('/api/entries/text', requirePassword, async (req, res, next) => {
   }
 });
 
-app.post('/api/entries/file', upload.single('file'), requirePassword, async (req, res, next) => {
+router.post('/api/entries/file', upload.single('file'), requirePassword, async (req, res, next) => {
   try {
     const word = typeof req.body.word === 'string' ? req.body.word : '';
     if (!req.file || !word.trim() || word.length > 120) {
@@ -138,7 +146,7 @@ app.post('/api/entries/file', upload.single('file'), requirePassword, async (req
   }
 });
 
-app.delete('/api/entries/:id', requirePassword, async (req, res, next) => {
+router.delete('/api/entries/:id', requirePassword, async (req, res, next) => {
   try {
     const deleted = await deleteEntry(req.params.id);
     if (!deleted) return res.status(404).json({ error: 'Entry not found.' });
@@ -148,7 +156,7 @@ app.delete('/api/entries/:id', requirePassword, async (req, res, next) => {
   }
 });
 
-app.use((error, req, res, _next) => {
+router.use((error, req, res, _next) => {
   void logEvent('server_error', { method: req.method, path: req.path, name: error.name, code: error.code, message: error.message });
   if (req.path === '/api/entries/file') {
     void logEvent('file_upload_failed', { code: error.code, message: error.message });
@@ -158,4 +166,14 @@ app.use((error, req, res, _next) => {
   res.status(500).json({ error: 'Something went wrong.' });
 });
 
-app.listen(port, () => console.log(`theBroadcast running at http://localhost:${port}`));
+app.use((req, res, next) => {
+  if (basePath && req.path === basePath) {
+    return res.redirect(308, `${basePath}/`);
+  }
+  next();
+});
+app.use(basePath || '/', router);
+
+app.listen(port, () => {
+  console.log(`theBroadcast running at http://localhost:${port}${basePath || ''}`);
+});

@@ -9,8 +9,12 @@ const passwordInput = document.querySelector('#passwordInput');
 const passwordCancel = document.querySelector('#passwordCancel');
 let pendingAction;
 
+function localUrl(path) {
+  return new URL(path, window.location.href).toString();
+}
+
 function logClientEvent(event, details = {}) {
-  void fetch('/api/log', {
+  void fetch(localUrl('api/log'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ event, details }),
@@ -92,7 +96,7 @@ function render(entries) {
 
 async function loadEntries() {
   try {
-    const entries = await request('/api/entries');
+    const entries = await request(localUrl('api/entries'));
     logClientEvent('entries_rendered', { count: entries.length });
     render(entries);
   } catch (error) {
@@ -110,7 +114,7 @@ document.querySelector('#textForm').addEventListener('submit', (event) => {
   askForPassword(async (password) => {
     try {
       const word = randomWord();
-      await request('/api/entries/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ word, content, password }) });
+      await request(localUrl('api/entries/text'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ word, content, password }) });
       logClientEvent('text_submission_succeeded', { wordLength: word.length });
       input.value = '';
       input.style.width = '5ch';
@@ -151,7 +155,7 @@ function chooseFile(file) {
     logClientEvent('file_upload_started', { fileName: file.name, fileSize: file.size, mimeType: file.type, wordLength: word.length });
     const form = new FormData(); form.append('file', file); form.append('word', word); form.append('password', password);
     try {
-      await request('/api/entries/file', { method: 'POST', body: form });
+      await request(localUrl('api/entries/file'), { method: 'POST', body: form });
       logClientEvent('file_upload_succeeded', { fileName: file.name, fileSize: file.size });
       setStatus(''); fileInput.value = ''; await loadEntries();
     } catch (error) {
